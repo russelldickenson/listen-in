@@ -77,7 +77,7 @@ fun UpNextTab(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 itemsIndexed(episodes, key = { _, ep -> ep.id }) { index, episode ->
                     val isDragged = reorderState.draggedIndex == index

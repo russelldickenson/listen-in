@@ -19,9 +19,9 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -147,7 +147,6 @@ fun MainScreen(
                         addLoading = false
                         showAddDialog = true
                     },
-                    modifier = Modifier.padding(bottom = if (playbackState.currentEpisode != null) 72.dp else 0.dp),
                     containerColor = MaterialTheme.colorScheme.primary
                 ) {
                     Icon(
@@ -156,85 +155,80 @@ fun MainScreen(
                     )
                 }
             }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            // 2 Tabs: Podcasts and Up Next
-            PrimaryTabRow(
-                selectedTabIndex = selectedTabIndex,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { selectedTabIndex = 0 },
-                    text = { Text("Podcasts") },
-                    icon = { Icon(Icons.Default.Podcasts, contentDescription = null) }
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { selectedTabIndex = 1 },
-                    text = {
-                        val count = upNextEpisodes.size
-                        Text(if (count > 0) "Up Next ($count)" else "Up Next")
-                    },
-                    icon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) }
-                )
-            }
-
-            Box(modifier = Modifier.weight(1f)) {
-                val bottomPadding = if (playbackState.currentEpisode != null) 80.dp else 16.dp
-
-                when (selectedTabIndex) {
-                    0 -> {
-                        PodcastsTab(
-                            podcasts = podcasts,
-                            sortOrder = sortOrder,
-                            onPodcastClick = onOpenPodcastDetails,
-                            onDeletePodcast = { p ->
-                                scope.launch { repository.deletePodcast(p) }
-                            },
-                            onReorderPodcasts = { list ->
-                                scope.launch { repository.reorderPodcasts(list) }
-                            },
-                            contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)
-                        )
-                    }
-                    1 -> {
-                        UpNextTab(
-                            episodes = upNextEpisodes,
-                            podcastMap = podcastMap,
-                            currentlyPlayingEpisodeId = playbackState.currentEpisode?.id,
-                            onEpisodeClick = { ep, pod ->
-                                if (pod != null) {
-                                    playbackManager.playEpisode(ep, pod)
-                                    onOpenPlayerScreen()
-                                }
-                            },
-                            onRemoveFromQueue = { ep ->
-                                scope.launch { repository.removeEpisodeFromUpNext(ep.id) }
-                            },
-                            onReorderQueue = { list ->
-                                scope.launch { repository.reorderUpNext(list) }
-                            },
-                            contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)
-                        )
-                    }
-                }
-
-                // Bottom Now Playing Card
+        },
+        bottomBar = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Bottom Now Playing Card sits directly above the bottom navigation tabs
                 NowPlayingCard(
                     state = playbackState,
                     onOpenPlayer = onOpenPlayerScreen,
                     onOpenUpNext = { selectedTabIndex = 1 },
                     onTogglePlayPause = { playbackManager.togglePlayPause() },
                     onSkipForward = { playbackManager.skipForward() },
-                    onSkipBack = { playbackManager.skipBack() },
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    onSkipBack = { playbackManager.skipBack() }
                 )
+
+                // Bottom Tabs: Podcasts and Up Next
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = selectedTabIndex == 0,
+                        onClick = { selectedTabIndex = 0 },
+                        label = { Text("Podcasts") },
+                        icon = { Icon(Icons.Default.Podcasts, contentDescription = "Podcasts") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTabIndex == 1,
+                        onClick = { selectedTabIndex = 1 },
+                        label = {
+                            val count = upNextEpisodes.size
+                            Text(if (count > 0) "Up Next ($count)" else "Up Next")
+                        },
+                        icon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = "Up Next") }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (selectedTabIndex) {
+                0 -> {
+                    PodcastsTab(
+                        podcasts = podcasts,
+                        sortOrder = sortOrder,
+                        onPodcastClick = onOpenPodcastDetails,
+                        onDeletePodcast = { p ->
+                            scope.launch { repository.deletePodcast(p) }
+                        },
+                        onReorderPodcasts = { list ->
+                            scope.launch { repository.reorderPodcasts(list) }
+                        },
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+                    )
+                }
+                1 -> {
+                    UpNextTab(
+                        episodes = upNextEpisodes,
+                        podcastMap = podcastMap,
+                        currentlyPlayingEpisodeId = playbackState.currentEpisode?.id,
+                        onEpisodeClick = { ep, pod ->
+                            if (pod != null) {
+                                playbackManager.playEpisode(ep, pod)
+                                onOpenPlayerScreen()
+                            }
+                        },
+                        onRemoveFromQueue = { ep ->
+                            scope.launch { repository.removeEpisodeFromUpNext(ep.id) }
+                        },
+                        onReorderQueue = { list ->
+                            scope.launch { repository.reorderUpNext(list) }
+                        },
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+                    )
+                }
             }
         }
     }

@@ -84,7 +84,7 @@ fun PodcastsTab(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 itemsIndexed(podcasts, key = { _, podcast -> podcast.id }) { index, podcast ->
                     val isDragged = reorderState.draggedIndex == index
