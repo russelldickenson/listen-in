@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.listenin.podcast.R
 import coil3.compose.AsyncImage
 import com.listenin.podcast.data.network.ParsedPodcast
 import com.listenin.podcast.util.DescriptionFormatter
@@ -166,19 +168,19 @@ fun AddPodcastDialog(
                     onClick = { onValidateUrl(feedUrl) },
                     enabled = feedUrl.isNotBlank() && !isLoading
                 ) {
-                    Text("Retrieve")
+                    Text(stringResource(R.string.button_retrieve))
                 }
             } else {
                 Button(
                     onClick = { onConfirmAdd(previewPodcast) }
                 ) {
-                    Text("Subscribe")
+                    Text(stringResource(R.string.button_subscribe))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.button_cancel))
             }
         }
     )

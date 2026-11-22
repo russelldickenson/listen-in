@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.listenin.podcast.R
+import androidx.compose.ui.res.stringResource
 import com.listenin.podcast.data.model.AppSettings
 import com.listenin.podcast.data.model.PodcastEntity
 
@@ -70,7 +72,7 @@ fun SettingsScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.title_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -117,7 +119,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Skip forward duration", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.label_skip_forward_duration), style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 "${settings.skipForwardSeconds} seconds",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -138,7 +140,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Skip back duration", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.label_skip_back_duration), style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 "${settings.skipBackSeconds} seconds",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -176,7 +178,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Auto-download podcasts", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.label_auto_download_podcasts), style = MaterialTheme.typography.bodyLarge)
                             val count = settings.autoDownloadPodcastIds.size
                             Text(
                                 if (count == 0) "None selected (default)" else "$count podcast(s) selected",
@@ -198,7 +200,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Max episodes per podcast in Up Next", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.label_max_up_next), style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 "${settings.maxEpisodesPerPodcastInQueue} episodes (oldest un-queued)",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -218,7 +220,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Download over Wi-Fi only", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.label_download_wifi_only), style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 if (settings.downloadOverWifiOnly) "Enabled" else "Disabled (mobile data allowed)",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -243,7 +245,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Storage limit", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.label_storage_limit), style = MaterialTheme.typography.bodyLarge)
                             val currentMb = currentStorageBytes / (1024 * 1024)
                             val limitStr = formatStorageBytes(settings.storageLimitBytes)
                             Text(
@@ -330,10 +332,10 @@ fun SettingsScreen(
     if (showAutoDownloadDialog) {
         AlertDialog(
             onDismissRequest = { showAutoDownloadDialog = false },
-            title = { Text("Auto-download Podcasts") },
+            title = { Text(stringResource(R.string.dialog_auto_download_title)) },
             text = {
                 if (allPodcasts.isEmpty()) {
-                    Text("No podcasts subscribed yet.")
+                    Text(stringResource(R.string.dialog_no_podcasts))
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxWidth()) {
                         items(allPodcasts, key = { it.id }) { podcast ->
@@ -365,7 +367,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 Button(onClick = { showAutoDownloadDialog = false }) {
-                    Text("Done")
+                    Text(stringResource(R.string.button_done))
                 }
             }
         )

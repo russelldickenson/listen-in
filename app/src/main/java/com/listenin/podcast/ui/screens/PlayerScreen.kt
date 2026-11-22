@@ -65,6 +65,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.listenin.podcast.R
 import coil3.compose.AsyncImage
 import com.listenin.podcast.playback.PlaybackState
 import com.listenin.podcast.util.DescriptionFormatter
@@ -263,9 +265,9 @@ fun PlayerScreen(
                             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                             val currentText = if (selectedDescTab == 0) {
-                                podcastDesc.ifBlank { "No podcast description available." }
+                                podcastDesc.ifBlank { stringResource(R.string.label_no_podcast_desc) }
                             } else {
-                                episodeDesc.ifBlank { "No episode description available." }
+                                episodeDesc.ifBlank { stringResource(R.string.label_no_episode_desc) }
                             }
 
                             Column(
@@ -288,11 +290,11 @@ fun PlayerScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Image,
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.content_desc_flip),
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Flip back to Artwork")
+                                    Text(stringResource(R.string.button_flip_back))
                                 }
                             }
                         }
@@ -339,11 +341,11 @@ fun PlayerScreen(
             ) {
                 Icon(
                     imageVector = if (isFlipped) Icons.Default.Image else Icons.Default.Description,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.content_desc_flip),
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (isFlipped) "Show Artwork" else "Podcast Description")
+                Text(if (isFlipped) stringResource(R.string.button_show_artwork) else stringResource(R.string.button_podcast_description))
             }
 
             Spacer(modifier = Modifier.height(18.dp))

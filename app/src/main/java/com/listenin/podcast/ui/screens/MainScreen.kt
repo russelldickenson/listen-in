@@ -28,6 +28,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.listenin.podcast.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +79,7 @@ fun MainScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Listen In") },
+                title = { Text(stringResource(R.string.title_main)) },
                 actions = {
                     // Ellipsis Sort Menu (visible on Podcasts Tab)
                     if (selectedTabIndex == 0) {
@@ -93,28 +95,28 @@ fun MainScreen(
                                 onDismissRequest = { showSortMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Sort Alphabetically (A-Z)") },
+                                    text = { Text(stringResource(R.string.label_sort_alphabetical)) },
                                     onClick = {
                                         scope.launch { repository.updatePodcastSortOrder(PodcastSortOrder.ALPHABETICAL) }
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Sort by Recently Updated") },
+                                    text = { Text(stringResource(R.string.label_sort_recently_updated)) },
                                     onClick = {
                                         scope.launch { repository.updatePodcastSortOrder(PodcastSortOrder.RECENTLY_UPDATED) }
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Sort by Date Added") },
+                                    text = { Text(stringResource(R.string.label_sort_date_added)) },
                                     onClick = {
                                         scope.launch { repository.updatePodcastSortOrder(PodcastSortOrder.DATE_ADDED) }
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Drag and Drop") },
+                                    text = { Text(stringResource(R.string.label_sort_drag_and_drop)) },
                                     onClick = {
                                         scope.launch { repository.updatePodcastSortOrder(PodcastSortOrder.DRAG_AND_DROP) }
                                         showSortMenu = false
@@ -173,7 +175,7 @@ fun MainScreen(
                     NavigationBarItem(
                         selected = selectedTabIndex == 0,
                         onClick = { selectedTabIndex = 0 },
-                        label = { Text("Podcasts") },
+                        label = { Text(stringResource(R.string.tab_podcasts)) },
                         icon = { Icon(Icons.Default.Podcasts, contentDescription = "Podcasts") }
                     )
                     NavigationBarItem(
@@ -181,7 +183,7 @@ fun MainScreen(
                         onClick = { selectedTabIndex = 1 },
                         label = {
                             val count = upNextEpisodes.size
-                            Text(if (count > 0) "Up Next ($count)" else "Up Next")
+                            Text(stringResource(R.string.tab_up_next, count))
                         },
                         icon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = "Up Next") }
                     )

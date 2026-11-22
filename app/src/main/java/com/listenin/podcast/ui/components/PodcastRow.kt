@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.listenin.podcast.R
 import coil3.compose.AsyncImage
+import androidx.compose.material3.IconButton
 import com.listenin.podcast.data.model.PodcastEntity
 import com.listenin.podcast.util.DescriptionFormatter
 
@@ -41,6 +45,7 @@ fun PodcastRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     dragHandleModifier: Modifier = Modifier,
+    onDeleteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     OutlinedCard(
@@ -122,8 +127,19 @@ fun PodcastRow(
                 ) {
                     Icon(
                         imageVector = Icons.Default.DragHandle,
-                        contentDescription = "Drag to reorder",
+                        contentDescription = stringResource(R.string.content_desc_drag_reorder),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            // Visible delete button (always 48dp hit area)
+            onDeleteClick?.let {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(onClick = it) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete podcast",
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }

@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.listenin.podcast.R
 import com.listenin.podcast.data.model.PodcastEntity
 
 @Composable
@@ -29,7 +31,7 @@ fun DeletePodcastDialog(
         },
         title = {
             Text(
-                text = "Delete Podcast?",
+                text = stringResource(R.string.button_delete),
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -46,12 +48,12 @@ fun DeletePodcastDialog(
                     containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Delete", color = MaterialTheme.colorScheme.onError)
+                Text(stringResource(R.string.button_delete), color = MaterialTheme.colorScheme.onError)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.button_cancel))
             }
         }
     )
