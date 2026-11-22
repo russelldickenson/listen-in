@@ -48,6 +48,7 @@ import coil3.compose.AsyncImage
 import com.listenin.podcast.data.model.DownloadStatus
 import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
+import com.listenin.podcast.util.DescriptionFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -138,8 +139,9 @@ fun EpisodeListScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = podcast.description,
+                    text = DescriptionFormatter.cleanAndFormat(podcast.description),
                     style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 

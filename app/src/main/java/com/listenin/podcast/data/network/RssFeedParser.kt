@@ -1,6 +1,7 @@
 package com.listenin.podcast.data.network
 
 import android.util.Xml
+import com.listenin.podcast.util.DescriptionFormatter
 import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
 import java.text.SimpleDateFormat
@@ -79,9 +80,11 @@ class RssFeedParser {
                         inItem -> {
                             when (tagName) {
                                 "title" -> itemTitle = parser.nextTextSafe()
-                                "description", "itunes:summary" -> {
-                                    if (itemDesc.isBlank()) {
-                                        itemDesc = stripHtml(parser.nextTextSafe())
+                                "description", "itunes:summary", "content:encoded" -> {
+                                    val content = parser.readInnerHtmlOrText()
+                                    val cleaned = DescriptionFormatter.cleanAndFormat(content)
+                                    if (itemDesc.isBlank() || cleaned.length > itemDesc.length) {
+                                        itemDesc = cleaned
                                     }
                                 }
                                 "pubdate" -> {
@@ -108,8 +111,12 @@ class RssFeedParser {
                                 "title" -> {
                                     if (channelTitle.isBlank()) channelTitle = parser.nextTextSafe()
                                 }
-                                "description" -> {
-                                    if (channelDesc.isBlank()) channelDesc = stripHtml(parser.nextTextSafe())
+                                "description", "itunes:summary" -> {
+                                    val content = parser.readInnerHtmlOrText()
+                                    val cleaned = DescriptionFormatter.cleanAndFormat(content)
+                                    if (channelDesc.isBlank() || cleaned.length > channelDesc.length) {
+                                        channelDesc = cleaned
+                                    }
                                 }
                                 "itunes:author", "author" -> {
                                     if (channelAuthor.isBlank()) channelAuthor = parser.nextTextSafe()
@@ -172,6 +179,34 @@ class RssFeedParser {
         return result.trim()
     }
 
+    private fun XmlPullParser.readInnerHtmlOrText(): String {
+        val sb = StringBuilder()
+        var depth = 1
+        while (depth > 0) {
+            when (val event = next()) {
+                XmlPullParser.START_TAG -> {
+                    depth++
+                    sb.append("<").append(name)
+                    for (i in 0 until attributeCount) {
+                        sb.append(" ").append(getAttributeName(i)).append("=\"").append(getAttributeValue(i)).append("\"")
+                    }
+                    sb.append(">")
+                }
+                XmlPullParser.END_TAG -> {
+                    depth--
+                    if (depth > 0) {
+                        sb.append("</").append(name).append(">")
+                    }
+                }
+                XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
+                    sb.append(text ?: "")
+                }
+                XmlPullParser.END_DOCUMENT -> break
+            }
+        }
+        return sb.toString().trim()
+    }
+
     private fun parseDate(dateStr: String): Long {
         if (dateStr.isBlank()) return System.currentTimeMillis()
         val cleaned = dateStr.trim().replace("\\s+".toRegex(), " ")
@@ -206,9 +241,5 @@ class RssFeedParser {
         } catch (_: Exception) {
             0L
         }
-    }
-
-    private fun stripHtml(html: String): String {
-        return html.replace("<[^>]*>".toRegex(), "").trim()
     }
 }

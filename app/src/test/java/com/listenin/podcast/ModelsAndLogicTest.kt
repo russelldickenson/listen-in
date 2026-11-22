@@ -4,6 +4,7 @@ import com.listenin.podcast.data.model.AppSettings
 import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
 import com.listenin.podcast.data.model.PodcastSortOrder
+import com.listenin.podcast.util.DescriptionFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -71,5 +72,27 @@ class ModelsAndLogicTest {
         val newEpisodeSize = 100L * 1024 * 1024 // 100 MB
         val exceeds = (existingSize + newEpisodeSize) > settings.storageLimitBytes
         assertTrue(exceeds)
+    }
+
+    @Test
+    fun testDescriptionFormattingPreservesLineWraps() {
+        val htmlInput = "<p>First paragraph with <b>bold text</b>.</p><p>Second paragraph with <a href=\"#\">a link</a> and more info.</p>"
+        val formatted = DescriptionFormatter.cleanAndFormat(htmlInput)
+        val expected = "First paragraph with bold text.\n\nSecond paragraph with a link and more info."
+        assertEquals(expected, formatted)
+
+        val brInput = "Line 1<br/>Line 2<br>Line 3"
+        val formattedBr = DescriptionFormatter.cleanAndFormat(brInput)
+        val expectedBr = "Line 1\nLine 2\nLine 3"
+        assertEquals(expectedBr, formattedBr)
+
+        val listInput = "<p>Features:</p><ul><li>First item</li><li>Second item</li></ul>"
+        val formattedList = DescriptionFormatter.cleanAndFormat(listInput)
+        val expectedList = "Features:\n\n• First item\n• Second item"
+        assertEquals(expectedList, formattedList)
+
+        val entitiesInput = "Tom &amp; Jerry &bull; &ldquo;Special Episode&#39;s Launch&rdquo; &nbsp;&nbsp; &copy; 2026"
+        val formattedEntities = DescriptionFormatter.cleanAndFormat(entitiesInput)
+        assertEquals("Tom & Jerry • “Special Episode's Launch”    © 2026", formattedEntities)
     }
 }

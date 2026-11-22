@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.listenin.podcast.data.network.ParsedPodcast
+import com.listenin.podcast.util.DescriptionFormatter
 
 @Composable
 fun AddPodcastDialog(
@@ -150,7 +151,7 @@ fun AddPodcastDialog(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = previewPodcast.description,
+                        text = DescriptionFormatter.cleanAndFormat(previewPodcast.description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 4,

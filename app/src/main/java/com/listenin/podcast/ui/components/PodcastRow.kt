@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.listenin.podcast.data.model.PodcastEntity
+import com.listenin.podcast.util.DescriptionFormatter
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,7 +94,7 @@ fun PodcastRow(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = podcast.description,
+                    text = DescriptionFormatter.cleanAndFormat(podcast.description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
