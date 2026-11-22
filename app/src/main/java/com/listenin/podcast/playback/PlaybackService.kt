@@ -8,6 +8,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -54,6 +55,16 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, engine.player)
             .setSessionActivity(pendingIntent)
             .setCallback(SessionCallback())
+            .setCustomLayout(listOf(
+                CommandButton.Builder(CommandButton.ICON_SKIP_BACK_15)
+                    .setSessionCommand(SessionCommand(COMMAND_SKIP_BACK, Bundle.EMPTY))
+                    .setDisplayName("Back")
+                    .build(),
+                CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_15)
+                    .setSessionCommand(SessionCommand(COMMAND_SKIP_FORWARD, Bundle.EMPTY))
+                    .setDisplayName("Forward")
+                    .build()
+            ))
             .build()
     }
 

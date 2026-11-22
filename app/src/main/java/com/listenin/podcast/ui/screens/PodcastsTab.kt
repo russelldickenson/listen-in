@@ -2,6 +2,12 @@ package com.listenin.podcast.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.stringResource
+import com.listenin.podcast.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -112,6 +118,45 @@ fun PodcastsTab(
                                 }
                             }
                     )
+                    // Non‑drag reorder buttons when not in drag‑and‑drop mode
+                    if (!isDragAndDrop) {
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (index > 0) {
+                                        val newList = podcasts.toMutableList()
+                                        val moved = newList.removeAt(index)
+                                        newList.add(index - 1, moved)
+                                        onReorderPodcasts(newList)
+                                    }
+                                },
+                                enabled = index > 0
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowUpward,
+                                    contentDescription = stringResource(R.string.label_move_up)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (index < podcasts.size - 1) {
+                                        val newList = podcasts.toMutableList()
+                                        val moved = newList.removeAt(index)
+                                        newList.add(index + 1, moved)
+                                        onReorderPodcasts(newList)
+                                    }
+                                },
+                                enabled = index < podcasts.size - 1
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDownward,
+                                    contentDescription = stringResource(R.string.label_move_down)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
