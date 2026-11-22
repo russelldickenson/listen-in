@@ -86,6 +86,18 @@ class SettingsManager(context: Context) {
         _sortOrder.value = order
     }
 
+    /** Episode the player should restore after the process is killed. */
+    fun getLastPlayedEpisodeId(): Long? =
+        prefs.getLong(KEY_LAST_PLAYED_EPISODE_ID, -1L).takeIf { it > 0 }
+
+    fun setLastPlayedEpisodeId(episodeId: Long?) {
+        prefs.edit().apply {
+            if (episodeId == null) remove(KEY_LAST_PLAYED_EPISODE_ID)
+            else putLong(KEY_LAST_PLAYED_EPISODE_ID, episodeId)
+            apply()
+        }
+    }
+
     companion object {
         private const val KEY_SKIP_FORWARD = "key_skip_forward"
         private const val KEY_SKIP_BACK = "key_skip_back"
@@ -94,5 +106,6 @@ class SettingsManager(context: Context) {
         private const val KEY_WIFI_ONLY = "key_wifi_only"
         private const val KEY_STORAGE_LIMIT = "key_storage_limit"
         private const val KEY_SORT_ORDER = "key_sort_order"
+        private const val KEY_LAST_PLAYED_EPISODE_ID = "key_last_played_episode_id"
     }
 }
