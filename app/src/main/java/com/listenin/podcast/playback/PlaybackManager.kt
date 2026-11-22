@@ -1,221 +1,196 @@
 package com.listenin.podcast.playback
 
 import android.content.Context
-import android.net.Uri
+import android.os.Bundle
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import com.listenin.podcast.data.local.EpisodeDao
-import com.listenin.podcast.data.local.SettingsManager
+import androidx.media3.common.PlaybackException
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionToken
 import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
+import com.listenin.podcast.data.repository.PodcastRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.io.File
 
+/**
+ * UI-side facade for playback. It owns only a [MediaController]; the player
+ * itself is owned by [PlaybackService]. This keeps state correct across
+ * Activity recreation and lets playback continue in the background.
+ */
 class PlaybackManager(
-    private val context: Context,
-    private val episodeDao: EpisodeDao,
-    private val settingsManager: SettingsManager
+    context: Context,
+    private val repository: PodcastRepository
 ) {
-    val player: ExoPlayer = ExoPlayer.Builder(context).build()
-    private val scope = CoroutineScope(Dispatchers.Main + Job())
+    private val appContext = context.applicationContext
+    private val controllerFuture = MediaController.Builder(
+        appContext,
+        SessionToken(appContext, PlaybackService.sessionComponent(appContext))
+    ).buildAsync()
+
+    private var controller: MediaController? = null
+    private val pendingCommands = mutableListOf<Pair<String, Bundle>>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var progressJob: Job? = null
 
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
-    private var progressJob: Job? = null
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) = updateProgress()
+        override fun onPlaybackStateChanged(playbackState: Int) = updateProgress()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = refreshMetadata()
+        override fun onPlayerError(error: PlaybackException) {
+            _playbackState.value = _playbackState.value.copy(
+                isLoading = false,
+                isPlaying = false,
+                errorMessage = error.localizedMessage
+            )
+        }
+    }
 
     init {
-        player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                _playbackState.value = _playbackState.value.copy(isPlaying = isPlaying)
-                if (isPlaying) {
-                    startProgressTracker()
-                } else {
-                    stopProgressTracker()
-                    saveCurrentPosition()
+        controllerFuture.addListener(
+            {
+                try {
+                    val connected = controllerFuture.get()
+                    controller = connected
+                    connected.addListener(playerListener)
+                    refreshMetadata()
+                    pendingCommands.toList().forEach { (action, args) -> sendNow(action, args) }
+                    pendingCommands.clear()
+                    startProgressLoop()
+                } catch (e: Exception) {
+                    _playbackState.value = _playbackState.value.copy(
+                        errorMessage = "Unable to connect to playback service: ${e.message}"
+                    )
                 }
-            }
+            },
+            ContextCompat.getMainExecutor(appContext)
+        )
+    }
 
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                when (playbackState) {
-                    Player.STATE_BUFFERING -> {
-                        _playbackState.value = _playbackState.value.copy(isLoading = true)
-                    }
-                    Player.STATE_READY -> {
-                        val duration = player.duration.coerceAtLeast(0L)
-                        _playbackState.value = _playbackState.value.copy(
-                            isLoading = false,
-                            durationMillis = duration
-                        )
-                    }
-                    Player.STATE_ENDED -> {
-                        _playbackState.value = _playbackState.value.copy(
-                            isPlaying = false,
-                            currentPositionMillis = player.duration.coerceAtLeast(0L)
-                        )
-                        stopProgressTracker()
-                        onEpisodeFinished()
-                    }
-                    Player.STATE_IDLE -> {
-                        _playbackState.value = _playbackState.value.copy(isLoading = false)
-                    }
-                }
-            }
+    private fun refreshMetadata() {
+        val episodeId = controller?.currentMediaItem?.mediaId?.toLongOrNull()
+        scope.launch {
+            val episode = episodeId?.let { repository.getEpisodeById(it) }
+            val podcast = episode?.let { repository.getPodcastById(episode.podcastId) }
+            _playbackState.value = _playbackState.value.copy(
+                currentEpisode = episode,
+                currentPodcast = podcast,
+                errorMessage = if (episode != null) null else _playbackState.value.errorMessage
+            )
+            updateProgress()
+        }
+    }
 
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                _playbackState.value = _playbackState.value.copy(
-                    isLoading = false,
-                    isPlaying = false,
-                    errorMessage = error.localizedMessage
-                )
+    private fun updateProgress() {
+        val currentController = controller ?: return
+        val playing = currentController.isPlaying
+        val loading = currentController.playbackState == Player.STATE_BUFFERING
+        val position = currentController.currentPosition.coerceAtLeast(0L)
+        val duration = currentController.duration.coerceAtLeast(0L)
+        val state = _playbackState.value
+        if (state.isPlaying != playing ||
+            state.isLoading != loading ||
+            state.currentPositionMillis != position ||
+            state.durationMillis != duration
+        ) {
+            _playbackState.value = state.copy(
+                isPlaying = playing,
+                isLoading = loading,
+                currentPositionMillis = position,
+                durationMillis = duration
+            )
+        }
+    }
+
+    private fun startProgressLoop() {
+        progressJob?.cancel()
+        progressJob = scope.launch {
+            while (isActive) {
+                updateProgress()
+                delay(500)
             }
-        })
+        }
+    }
+
+    private fun send(action: String, args: Bundle = Bundle.EMPTY) {
+        if (controller == null) {
+            // The controller connects asynchronously; replay once it is ready.
+            pendingCommands.add(action to args)
+            return
+        }
+        sendNow(action, args)
+    }
+
+    private fun sendNow(action: String, args: Bundle) {
+        controller?.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
     }
 
     fun playEpisode(episode: EpisodeEntity, podcast: PodcastEntity) {
-        val current = _playbackState.value
-        if (current.currentEpisode?.id == episode.id) {
-            if (!player.isPlaying) {
-                player.play()
-            }
-            return
-        }
-
-        // Save position of previous episode if any
-        saveCurrentPosition()
-
-        // Determine URI (local file or stream)
-        val uri = if (episode.localFilePath != null && File(episode.localFilePath).exists()) {
-            Uri.fromFile(File(episode.localFilePath))
-        } else {
-            Uri.parse(episode.audioUrl)
-        }
-
-        val metadata = MediaMetadata.Builder()
-            .setTitle(episode.title)
-            .setArtist(podcast.title)
-            .setArtworkUri(Uri.parse(podcast.artworkUrl))
-            .build()
-
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(episode.id.toString())
-            .setUri(uri)
-            .setMediaMetadata(metadata)
-            .build()
-
         _playbackState.value = PlaybackState(
             currentEpisode = episode,
             currentPodcast = podcast,
             isPlaying = true,
             isLoading = true,
             currentPositionMillis = episode.playbackPositionMillis,
-            durationMillis = if (episode.durationMillis > 0) episode.durationMillis else 0L
+            durationMillis = episode.durationMillis.coerceAtLeast(0L)
         )
-
-        player.setMediaItem(mediaItem)
-        player.prepare()
-        if (episode.playbackPositionMillis > 0) {
-            player.seekTo(episode.playbackPositionMillis)
-        }
-        player.play()
+        send(
+            PlaybackService.COMMAND_PLAY_EPISODE,
+            Bundle().apply { putLong(PlaybackService.EXTRA_EPISODE_ID, episode.id) }
+        )
     }
 
     fun togglePlayPause() {
-        if (player.isPlaying) {
-            player.pause()
-        } else {
-            if (player.playbackState == Player.STATE_IDLE && _playbackState.value.currentEpisode != null) {
-                val ep = _playbackState.value.currentEpisode!!
-                val pod = _playbackState.value.currentPodcast!!
-                playEpisode(ep, pod)
-            } else {
-                player.play()
+        val currentController = controller
+        if (currentController == null) {
+            val episode = _playbackState.value.currentEpisode
+            val podcast = _playbackState.value.currentPodcast
+            if (episode != null && podcast != null) playEpisode(episode, podcast)
+            return
+        }
+
+        when {
+            currentController.isPlaying -> currentController.pause()
+            currentController.playbackState == Player.STATE_IDLE &&
+                _playbackState.value.currentEpisode != null -> {
+                val episode = _playbackState.value.currentEpisode!!
+                val podcast = _playbackState.value.currentPodcast
+                if (podcast != null) playEpisode(episode, podcast) else currentController.play()
             }
+            else -> currentController.play()
         }
     }
 
     fun seekTo(positionMillis: Long) {
-        val target = positionMillis.coerceIn(0L, player.duration.coerceAtLeast(0L))
-        player.seekTo(target)
-        _playbackState.value = _playbackState.value.copy(currentPositionMillis = target)
+        controller?.seekTo(positionMillis)
+        _playbackState.value = _playbackState.value.copy(
+            currentPositionMillis = positionMillis
+        )
     }
 
-    fun skipForward() {
-        val skipMs = settingsManager.settings.value.skipForwardSeconds * 1000L
-        val newPos = (player.currentPosition + skipMs).coerceAtMost(player.duration.coerceAtLeast(0L))
-        player.seekTo(newPos)
-        _playbackState.value = _playbackState.value.copy(currentPositionMillis = newPos)
-    }
+    fun skipForward() = send(PlaybackService.COMMAND_SKIP_FORWARD)
 
-    fun skipBack() {
-        val skipMs = settingsManager.settings.value.skipBackSeconds * 1000L
-        val newPos = (player.currentPosition - skipMs).coerceAtLeast(0L)
-        player.seekTo(newPos)
-        _playbackState.value = _playbackState.value.copy(currentPositionMillis = newPos)
-    }
-
-    private fun startProgressTracker() {
-        progressJob?.cancel()
-        progressJob = scope.launch {
-            while (isActive) {
-                val pos = player.currentPosition.coerceAtLeast(0L)
-                val dur = player.duration.coerceAtLeast(0L)
-                _playbackState.value = _playbackState.value.copy(
-                    currentPositionMillis = pos,
-                    durationMillis = if (dur > 0) dur else _playbackState.value.durationMillis
-                )
-                delay(500)
-            }
-        }
-    }
-
-    private fun stopProgressTracker() {
-        progressJob?.cancel()
-        progressJob = null
-    }
-
-    private fun saveCurrentPosition() {
-        val ep = _playbackState.value.currentEpisode ?: return
-        val pos = player.currentPosition
-        scope.launch(Dispatchers.IO) {
-            episodeDao.updateEpisode(ep.copy(playbackPositionMillis = pos))
-        }
-    }
-
-    private fun onEpisodeFinished() {
-        val finishedEpisode = _playbackState.value.currentEpisode ?: return
-        scope.launch(Dispatchers.IO) {
-            // Remove finished episode from Up Next queue
-            episodeDao.updateEpisode(finishedEpisode.copy(queueOrder = null, playbackPositionMillis = 0L))
-
-            // Play next episode in queue if available
-            val nextQueue = episodeDao.getUpNextEpisodes()
-            val nextEp = nextQueue.firstOrNull()
-            if (nextEp != null) {
-                val db = com.listenin.podcast.data.local.ListenInDatabase.getInstance(context)
-                val podcast = db.podcastDao().getPodcastById(nextEp.podcastId)
-                if (podcast != null) {
-                    scope.launch(Dispatchers.Main) {
-                        playEpisode(nextEp, podcast)
-                    }
-                }
-            }
-        }
-    }
+    fun skipBack() = send(PlaybackService.COMMAND_SKIP_BACK)
 
     fun release() {
-        stopProgressTracker()
-        saveCurrentPosition()
-        player.release()
+        progressJob?.cancel()
+        controller?.removeListener(playerListener)
+        controller = null
+        MediaController.releaseFuture(controllerFuture)
+        scope.cancel()
     }
 }

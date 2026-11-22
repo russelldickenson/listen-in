@@ -1,14 +1,12 @@
 package com.listenin.podcast
 
 import android.app.Application
-import android.content.Intent
 import com.listenin.podcast.data.download.DownloadManager
 import com.listenin.podcast.data.local.ListenInDatabase
 import com.listenin.podcast.data.local.SettingsManager
 import com.listenin.podcast.data.network.PodcastFetcher
 import com.listenin.podcast.data.repository.PodcastRepository
 import com.listenin.podcast.playback.PlaybackManager
-import com.listenin.podcast.playback.PlaybackService
 
 class ListenInApp : Application() {
     lateinit var database: ListenInDatabase
@@ -44,13 +42,10 @@ class ListenInApp : Application() {
             downloadManager,
             podcastFetcher
         )
-        playbackManager = PlaybackManager(this, database.episodeDao(), settingsManager)
-
-        // Start playback service intent so system knows about it
-        val serviceIntent = Intent(this, PlaybackService::class.java)
-        try {
-            startService(serviceIntent)
-        } catch (_: Exception) {}
+        // The UI owns a MediaController; connecting it starts PlaybackService,
+        // which owns the player and promotes itself to a foreground service when
+        // playback begins. Do not start the service directly from here.
+        playbackManager = PlaybackManager(this, repository)
     }
 
     companion object {
