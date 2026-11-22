@@ -15,7 +15,7 @@ fun rememberReorderState(
     itemCount: Int,
     onMove: (fromIndex: Int, toIndex: Int) -> Unit
 ): ReorderState {
-    return remember(itemCount) {
+    return remember(itemCount, onMove) {
         ReorderState(onMove)
     }
 }
@@ -59,7 +59,7 @@ fun Modifier.dragHandle(
     index: Int,
     reorderState: ReorderState,
     totalItems: Int,
-    estimatedItemHeightPx: Float = 220f
+    estimatedItemHeightPx: Float = 100f
 ): Modifier = this.pointerInput(index, totalItems) {
     detectDragGesturesAfterLongPress(
         onDragStart = { reorderState.onDragStart(index) },
