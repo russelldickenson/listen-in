@@ -98,6 +98,13 @@ class SettingsManager(context: Context) {
         }
     }
 
+    /** Whether new subscriptions should be auto‑downloaded. */
+    fun isAutoDownloadNewSubscriptions(): Boolean = prefs.getBoolean(KEY_AUTO_DOWNLOAD_NEW_SUBSCRIPTIONS, false)
+
+    fun setAutoDownloadNewSubscriptions(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_DOWNLOAD_NEW_SUBSCRIPTIONS, enabled).apply()
+    }
+
     companion object {
         private const val KEY_SKIP_FORWARD = "key_skip_forward"
         private const val KEY_SKIP_BACK = "key_skip_back"
@@ -107,5 +114,6 @@ class SettingsManager(context: Context) {
         private const val KEY_STORAGE_LIMIT = "key_storage_limit"
         private const val KEY_SORT_ORDER = "key_sort_order"
         private const val KEY_LAST_PLAYED_EPISODE_ID = "key_last_played_episode_id"
+    private const val KEY_AUTO_DOWNLOAD_NEW_SUBSCRIPTIONS = "key_auto_download_new_subscriptions"
     }
 }

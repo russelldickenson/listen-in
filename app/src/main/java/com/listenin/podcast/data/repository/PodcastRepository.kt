@@ -90,7 +90,9 @@ class PodcastRepository(
 
             // Auto-download if configured
             val settings = settingsManager.settings.value
-            if (settings.autoDownloadPodcastIds.contains(podcastId)) {
+            val shouldAutoDownload = settings.autoDownloadPodcastIds.contains(podcastId) ||
+                    settingsManager.isAutoDownloadNewSubscriptions()
+            if (shouldAutoDownload) {
                 // Auto-download the latest episode
                 val firstEpisode = episodeDao.getEpisodesForPodcast(podcastId).firstOrNull()
                 if (firstEpisode != null) {
