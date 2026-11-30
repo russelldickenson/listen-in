@@ -184,20 +184,6 @@ fun EpisodeListScreen(
                 ) {
                     item {
                         Text(
-                            text = "By ${podcast.author}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "${episodes.size} Episodes",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
                             text = "Episodes",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
