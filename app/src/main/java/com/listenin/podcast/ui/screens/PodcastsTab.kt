@@ -108,7 +108,7 @@ fun PodcastsTab(
                         onClick = { onPodcastClick(podcast) },
                         onLongClick = { podcastToDelete = podcast },
                         dragHandleModifier = dragHandleModifier,
-                        onDeleteClick = { onDeletePodcast(podcast) },
+                        onDeleteClick = { podcastToDelete = podcast },
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .graphicsLayer {
