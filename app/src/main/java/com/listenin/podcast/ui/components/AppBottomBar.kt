@@ -22,21 +22,24 @@ fun AppBottomBar(
     upNextCount: Int,
     selectedTab: Int,
     onSelectTab: (Int) -> Unit,
-    onOpenPlayer: () -> Unit,
-    onTogglePlayPause: () -> Unit,
-    onSkipForward: () -> Unit,
-    onSkipBack: () -> Unit,
+    onOpenPlayer: () -> Unit = {},
+    onTogglePlayPause: () -> Unit = {},
+    onSkipForward: () -> Unit = {},
+    onSkipBack: () -> Unit = {},
+    showMiniPlayer: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        NowPlayingCard(
-            state = playbackState,
-            onOpenPlayer = onOpenPlayer,
-            onOpenUpNext = { onSelectTab(1) },
-            onTogglePlayPause = onTogglePlayPause,
-            onSkipForward = onSkipForward,
-            onSkipBack = onSkipBack
-        )
+        if (showMiniPlayer) {
+            NowPlayingCard(
+                state = playbackState,
+                onOpenPlayer = onOpenPlayer,
+                onOpenUpNext = { onSelectTab(1) },
+                onTogglePlayPause = onTogglePlayPause,
+                onSkipForward = onSkipForward,
+                onSkipBack = onSkipBack
+            )
+        }
 
         NavigationBar {
             NavigationBarItem(

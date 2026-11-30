@@ -93,6 +93,17 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
+                    // The full player replaces the mini playback card, so keep only the tabs.
+                    val playerBottomBar: @Composable () -> Unit = {
+                        AppBottomBar(
+                            playbackState = playbackState,
+                            upNextCount = upNextEpisodes.size,
+                            selectedTab = selectedTabIndex,
+                            onSelectTab = onSelectTab,
+                            showMiniPlayer = false
+                        )
+                    }
+
                     NavHost(
                         navController = navController,
                         startDestination = "main"
@@ -167,7 +178,7 @@ class MainActivity : ComponentActivity() {
                                 onSeekTo = { posMs -> playbackManager.seekTo(posMs) },
                                 onSkipForward = { playbackManager.skipForward() },
                                 onSkipBack = { playbackManager.skipBack() },
-                                bottomBar = sharedBottomBar
+                                bottomBar = playerBottomBar
                             )
                         }
 
