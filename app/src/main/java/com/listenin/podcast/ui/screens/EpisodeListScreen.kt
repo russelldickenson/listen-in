@@ -124,7 +124,7 @@ fun EpisodeListScreen(
 
                         Text(
                             text = podcast.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
