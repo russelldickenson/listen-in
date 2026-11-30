@@ -1,16 +1,12 @@
 package com.listenin.podcast.ui.screens
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -19,8 +15,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -30,22 +24,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.listenin.podcast.R
 import androidx.compose.ui.res.stringResource
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
 import com.listenin.podcast.data.model.PodcastSortOrder
 import com.listenin.podcast.data.network.ParsedPodcast
 import com.listenin.podcast.data.repository.PodcastRepository
 import com.listenin.podcast.playback.PlaybackManager
 import com.listenin.podcast.ui.components.AddPodcastDialog
-import com.listenin.podcast.ui.components.NowPlayingCard
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +43,8 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     repository: PodcastRepository,
     playbackManager: PlaybackManager,
+    selectedTabIndex: Int,
+    bottomBar: @Composable () -> Unit,
     onOpenPodcastDetails: (PodcastEntity) -> Unit,
     onOpenPlayerScreen: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -63,7 +55,6 @@ fun MainScreen(
     val sortOrder by repository.sortOrder.collectAsState(initial = PodcastSortOrder.ALPHABETICAL)
     val playbackState by playbackManager.playbackState.collectAsState()
 
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
     var showSortMenu by remember { mutableStateOf(false) }
 
     // Add Podcast Dialog State
@@ -158,38 +149,7 @@ fun MainScreen(
                 }
             }
         },
-        bottomBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Bottom Now Playing Card sits directly above the bottom navigation tabs
-                NowPlayingCard(
-                    state = playbackState,
-                    onOpenPlayer = onOpenPlayerScreen,
-                    onOpenUpNext = { selectedTabIndex = 1 },
-                    onTogglePlayPause = { playbackManager.togglePlayPause() },
-                    onSkipForward = { playbackManager.skipForward() },
-                    onSkipBack = { playbackManager.skipBack() }
-                )
-
-                // Bottom Tabs: Podcasts and Up Next
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        label = { Text(stringResource(R.string.tab_podcasts)) },
-                        icon = { Icon(Icons.Default.Podcasts, contentDescription = "Podcasts") }
-                    )
-                    NavigationBarItem(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        label = {
-                            val count = upNextEpisodes.size
-                            Text(stringResource(R.string.tab_up_next, count))
-                        },
-                        icon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = "Up Next") }
-                    )
-                }
-            }
-        }
+        bottomBar = bottomBar,
     ) { innerPadding ->
         Box(
             modifier = Modifier

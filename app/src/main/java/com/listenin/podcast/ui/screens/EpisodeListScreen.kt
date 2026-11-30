@@ -81,6 +81,7 @@ fun EpisodeListScreen(
     onToggleQueue: (EpisodeEntity) -> Unit,
     onDownloadEpisode: (EpisodeEntity) -> Unit,
     onDeleteDownload: (EpisodeEntity) -> Unit,
+    bottomBar: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var isFlipped by remember { mutableStateOf(false) }
@@ -159,7 +160,8 @@ fun EpisodeListScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
-        }
+        },
+        bottomBar = bottomBar
     ) { innerPadding ->
         Box(
             modifier = Modifier

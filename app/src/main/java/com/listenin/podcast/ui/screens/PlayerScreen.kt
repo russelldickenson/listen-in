@@ -76,6 +76,7 @@ fun PlayerScreen(
     onSeekTo: (Long) -> Unit,
     onSkipForward: () -> Unit,
     onSkipBack: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val episode = state.currentEpisode
@@ -113,7 +114,8 @@ fun PlayerScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
-        }
+        },
+        bottomBar = bottomBar
     ) { innerPadding ->
         // FRONT: full player screen
         Column(

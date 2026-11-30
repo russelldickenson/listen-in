@@ -12,16 +12,20 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.listenin.podcast.ui.components.AppBottomBar
 import com.listenin.podcast.ui.screens.EpisodeListScreen
 import com.listenin.podcast.ui.screens.MainScreen
 import com.listenin.podcast.ui.screens.PlayerScreen
@@ -65,6 +69,29 @@ class MainActivity : ComponentActivity() {
                     val playbackState by playbackManager.playbackState.collectAsState()
                     val settings by settingsManager.settings.collectAsState()
                     val allPodcasts by repository.podcasts.collectAsState(initial = emptyList())
+                    val upNextEpisodes by repository.upNextEpisodes.collectAsState(initial = emptyList())
+                    var selectedTabIndex by remember { mutableIntStateOf(0) }
+
+                    val onSelectTab: (Int) -> Unit = { tab ->
+                        selectedTabIndex = tab
+                        navController.navigate("main") {
+                            popUpTo("main") { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
+
+                    val sharedBottomBar: @Composable () -> Unit = {
+                        AppBottomBar(
+                            playbackState = playbackState,
+                            upNextCount = upNextEpisodes.size,
+                            selectedTab = selectedTabIndex,
+                            onSelectTab = onSelectTab,
+                            onOpenPlayer = { navController.navigate("player") { launchSingleTop = true } },
+                            onTogglePlayPause = { playbackManager.togglePlayPause() },
+                            onSkipForward = { playbackManager.skipForward() },
+                            onSkipBack = { playbackManager.skipBack() }
+                        )
+                    }
 
                     NavHost(
                         navController = navController,
@@ -74,11 +101,13 @@ class MainActivity : ComponentActivity() {
                             MainScreen(
                                 repository = repository,
                                 playbackManager = playbackManager,
+                                selectedTabIndex = selectedTabIndex,
+                                bottomBar = sharedBottomBar,
                                 onOpenPodcastDetails = { podcast ->
                                     navController.navigate("podcast/${podcast.id}")
                                 },
                                 onOpenPlayerScreen = {
-                                    navController.navigate("player")
+                                    navController.navigate("player") { launchSingleTop = true }
                                 },
                                 onOpenSettings = {
                                     navController.navigate("settings")
@@ -122,7 +151,8 @@ class MainActivity : ComponentActivity() {
                                         scope.launch {
                                             repository.deleteEpisodeDownload(episode)
                                         }
-                                    }
+                                    },
+                                    bottomBar = sharedBottomBar
                                 )
                             }
                         }
@@ -136,7 +166,8 @@ class MainActivity : ComponentActivity() {
                                 onTogglePlayPause = { playbackManager.togglePlayPause() },
                                 onSeekTo = { posMs -> playbackManager.seekTo(posMs) },
                                 onSkipForward = { playbackManager.skipForward() },
-                                onSkipBack = { playbackManager.skipBack() }
+                                onSkipBack = { playbackManager.skipBack() },
+                                bottomBar = sharedBottomBar
                             )
                         }
 
