@@ -1,5 +1,8 @@
 package com.listenin.podcast.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import com.listenin.podcast.data.model.PodcastEntity
 import com.listenin.podcast.data.model.PodcastSortOrder
@@ -51,7 +55,7 @@ fun PodcastsTab(
     var podcastToDelete by remember { mutableStateOf<PodcastEntity?>(null) }
     val isDragAndDrop = sortOrder == PodcastSortOrder.DRAG_AND_DROP
 
-    val reorderState = rememberReorderState(podcasts.size) { from, to ->
+    val reorderState = rememberReorderState { from, to ->
         val list = podcasts.toMutableList()
         val item = list.removeAt(from)
         list.add(to, item)
@@ -94,8 +98,14 @@ fun PodcastsTab(
             ) {
                 itemsIndexed(podcasts, key = { _, podcast -> podcast.id }) { index, podcast ->
                     val isDragged = reorderState.draggedIndex == index
+                    val dragOffsetY by animateFloatAsState(
+                        targetValue = if (isDragged) reorderState.dragOffsetY else 0f,
+                        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+                        label = "podcastDragOffset"
+                    )
                     val dragHandleModifier = if (isDragAndDrop) {
                         Modifier.dragHandle(
+                            itemId = podcast.id,
                             index = index,
                             reorderState = reorderState,
                             totalItems = podcasts.size
@@ -110,12 +120,12 @@ fun PodcastsTab(
                         dragHandleModifier = dragHandleModifier,
                         onDeleteClick = { podcastToDelete = podcast },
                         modifier = Modifier
+                            .animateItem()
                             .padding(horizontal = 12.dp)
+                            .onSizeChanged { if (isDragged) reorderState.onItemHeight(it.height) }
                             .graphicsLayer {
-                                if (isDragged) {
-                                    translationY = reorderState.dragOffsetY
-                                    shadowElevation = 16f
-                                }
+                                translationY = dragOffsetY
+                                if (isDragged) shadowElevation = 16f
                             }
                     )
                     // Non‑drag reorder buttons when not in drag‑and‑drop mode
