@@ -126,42 +126,16 @@ class PodcastRepository(
     }
 
     suspend fun addEpisodeToUpNext(episodeId: Long) = withContext(Dispatchers.IO) {
-        val ep = episodeDao.getEpisodeById(episodeId) ?: return@withContext
-        if (ep.queueOrder != null) return@withContext // already in queue
-
-        val maxOrder = episodeDao.getMaxQueueOrder() ?: 0
-        val updated = ep.copy(
-            queueOrder = maxOrder + 1,
-            queuedAt = System.currentTimeMillis()
-        )
-        episodeDao.updateEpisode(updated)
-
-        // Enforce max episodes per podcast limit in queue
-        enforceMaxQueuedEpisodesForPodcast(ep.podcastId)
+        val maxPerPodcast = settingsManager.settings.value.maxEpisodesPerPodcastInQueue
+        episodeDao.addToUpNext(episodeId, maxPerPodcast)
     }
 
     suspend fun removeEpisodeFromUpNext(episodeId: Long) = withContext(Dispatchers.IO) {
-        val ep = episodeDao.getEpisodeById(episodeId) ?: return@withContext
-        episodeDao.updateEpisode(ep.copy(queueOrder = null, queuedAt = null))
+        episodeDao.removeFromUpNext(episodeId)
     }
 
     suspend fun reorderUpNext(orderedEpisodes: List<EpisodeEntity>) = withContext(Dispatchers.IO) {
-        val updated = orderedEpisodes.mapIndexed { index, ep ->
-            ep.copy(queueOrder = index)
-        }
-        episodeDao.updateEpisodes(updated)
-    }
-
-    private suspend fun enforceMaxQueuedEpisodesForPodcast(podcastId: Long) {
-        val maxAllowed = settingsManager.settings.value.maxEpisodesPerPodcastInQueue
-        val queuedForPodcast = episodeDao.getQueuedEpisodesForPodcastOldestFirst(podcastId)
-        if (queuedForPodcast.size > maxAllowed) {
-            val overflowCount = queuedForPodcast.size - maxAllowed
-            val toUnqueue = queuedForPodcast.take(overflowCount)
-            for (oldEp in toUnqueue) {
-                episodeDao.updateEpisode(oldEp.copy(queueOrder = null, queuedAt = null))
-            }
-        }
+        episodeDao.reorderQueue(orderedEpisodes.map { it.id })
     }
 
     suspend fun downloadEpisode(episode: EpisodeEntity): Result<java.io.File> {

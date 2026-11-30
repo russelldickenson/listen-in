@@ -24,6 +24,12 @@ class DownloadManager(
     private val client = OkHttpClient()
     private val activeDownloads = ConcurrentHashMap<Long, Boolean>()
 
+    // Always write against the current row so a queue change during a download is preserved.
+    private suspend fun updateDownload(episodeId: Long, update: (EpisodeEntity) -> EpisodeEntity) {
+        val current = episodeDao.getEpisodeById(episodeId) ?: return
+        episodeDao.updateEpisode(update(current))
+    }
+
     private val downloadDir: File by lazy {
         val dir = context.getExternalFilesDir("episodes") ?: File(context.filesDir, "episodes")
         if (!dir.exists()) dir.mkdirs()
@@ -51,7 +57,7 @@ class DownloadManager(
         }
 
         activeDownloads[episode.id] = true
-        episodeDao.updateEpisode(episode.copy(downloadStatus = DownloadStatus.DOWNLOADING))
+        updateDownload(episode.id) { it.copy(downloadStatus = DownloadStatus.DOWNLOADING) }
 
         val extension = when {
             episode.audioUrl.contains(".m4a", ignoreCase = true) -> ".m4a"
@@ -80,40 +86,42 @@ class DownloadManager(
             }
 
             val savedSize = targetFile.length()
-            val updated = episode.copy(
-                downloadStatus = DownloadStatus.COMPLETED,
-                localFilePath = targetFile.absolutePath,
-                downloadSizeBytes = savedSize
-            )
-            episodeDao.updateEpisode(updated)
+            updateDownload(episode.id) {
+                it.copy(
+                    downloadStatus = DownloadStatus.COMPLETED,
+                    localFilePath = targetFile.absolutePath,
+                    downloadSizeBytes = savedSize
+                )
+            }
             activeDownloads.remove(episode.id)
             Result.success(targetFile)
         } catch (e: Exception) {
             targetFile.delete()
             activeDownloads.remove(episode.id)
-            episodeDao.updateEpisode(
-                episode.copy(
+            updateDownload(episode.id) {
+                it.copy(
                     downloadStatus = DownloadStatus.FAILED,
                     localFilePath = null,
                     downloadSizeBytes = 0L
                 )
-            )
+            }
             Result.failure(e)
         }
     }
 
     suspend fun deleteEpisodeDownload(episode: EpisodeEntity) = withContext(Dispatchers.IO) {
-        episode.localFilePath?.let { path ->
+        val current = episodeDao.getEpisodeById(episode.id) ?: return@withContext
+        current.localFilePath?.let { path ->
             val file = File(path)
             if (file.exists()) file.delete()
         }
-        episodeDao.updateEpisode(
-            episode.copy(
+        updateDownload(episode.id) {
+            it.copy(
                 downloadStatus = DownloadStatus.NONE,
                 localFilePath = null,
                 downloadSizeBytes = 0L
             )
-        )
+        }
     }
 
     suspend fun deleteAllDownloadsForPodcast(podcastId: Long) = withContext(Dispatchers.IO) {
@@ -123,13 +131,13 @@ class DownloadManager(
                 val file = File(path)
                 if (file.exists()) file.delete()
             }
-            episodeDao.updateEpisode(
-                ep.copy(
+            updateDownload(ep.id) {
+                it.copy(
                     downloadStatus = DownloadStatus.NONE,
                     localFilePath = null,
                     downloadSizeBytes = 0L
                 )
-            )
+            }
         }
     }
 
@@ -152,13 +160,13 @@ class DownloadManager(
                     }
                 }
             }
-            episodeDao.updateEpisode(
-                oldEp.copy(
+            updateDownload(oldEp.id) {
+                it.copy(
                     downloadStatus = DownloadStatus.NONE,
                     localFilePath = null,
                     downloadSizeBytes = 0L
                 )
-            )
+            }
         }
     }
 

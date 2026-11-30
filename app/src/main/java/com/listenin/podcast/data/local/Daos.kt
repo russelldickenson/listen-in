@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
@@ -89,4 +90,43 @@ interface EpisodeDao {
 
     @Query("SELECT MAX(queueOrder) FROM episodes WHERE queueOrder IS NOT NULL")
     suspend fun getMaxQueueOrder(): Int?
+
+    /** Atomic add: assign the next order, then trim the oldest entries for this podcast. */
+    @Transaction
+    @Query("")
+    suspend fun addToUpNext(episodeId: Long, maxPerPodcast: Int) {
+        val ep = getEpisodeById(episodeId) ?: return
+        if (ep.queueOrder != null) return // already queued
+
+        val nextOrder = (getMaxQueueOrder() ?: -1) + 1
+        updateEpisode(ep.copy(queueOrder = nextOrder, queuedAt = System.currentTimeMillis()))
+
+        // Never evict the episode that was just added, even with a skewed queuedAt.
+        val others = getQueuedEpisodesForPodcastOldestFirst(ep.podcastId)
+            .filter { it.id != episodeId }
+        val overflow = others.size + 1 - maxPerPodcast.coerceAtLeast(1)
+        if (overflow > 0) {
+            others.take(overflow).forEach { old ->
+                updateEpisode(old.copy(queueOrder = null, queuedAt = null))
+            }
+        }
+    }
+
+    @Transaction
+    @Query("")
+    suspend fun removeFromUpNext(episodeId: Long) {
+        val ep = getEpisodeById(episodeId) ?: return
+        if (ep.queueOrder == null) return
+        updateEpisode(ep.copy(queueOrder = null, queuedAt = null))
+    }
+
+    /** Re-read each row so a stale UI snapshot cannot overwrite other fields. */
+    @Transaction
+    @Query("")
+    suspend fun reorderQueue(episodeIds: List<Long>) {
+        episodeIds.forEachIndexed { index, id ->
+            val ep = getEpisodeById(id) ?: return@forEachIndexed
+            updateEpisode(ep.copy(queueOrder = index))
+        }
+    }
 }
