@@ -116,14 +116,6 @@ fun PlayerScreen(
                         )
                     }
                 },
-                actions = {
-                    IconButton(onClick = { showDescriptionSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = "Show Description"
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -160,30 +152,6 @@ fun PlayerScreen(
                     contentScale = ContentScale.Crop
                 )
 
-                // Subtle description hint chip in bottom-right corner
-                Surface(
-                    shape = RoundedCornerShape(topStart = 12.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = "Show Description",
-                            modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Description",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
