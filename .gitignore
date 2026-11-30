@@ -1,12 +1,11 @@
-*.iml
 .gradle/
-/local.properties
-.idea/
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+build/
 local.properties
-app/build/
-/keystore/
+.idea/
+*.iml
+.DS_Store
+
+# Release signing: never commit these.
+keystore.properties
+*.jks
+*.keystore
