@@ -37,13 +37,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,10 +57,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.listenin.podcast.R
 import com.listenin.podcast.data.model.DownloadStatus
 import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
@@ -82,78 +87,49 @@ fun EpisodeListScreen(
     val rotation by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
         animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
-        label = "PodcastDetailsFlipAnimation"
+        label = "PodcastInfoFlipAnimation"
     )
-    val description = remember(podcast.description) {
+    val podcastDescription = remember(podcast.description) {
         DescriptionFormatter.cleanAndFormat(podcast.description)
     }
 
     BackHandler(enabled = isFlipped) { isFlipped = false }
 
-    @Composable
-    fun PodcastHeaderRow(
-        onSelect: (() -> Unit)? = null,
-        showInfoButton: Boolean = false
-    ) {
-        val selectable = if (onSelect != null) Modifier.clickable { onSelect() } else Modifier
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
-        ) {
-            AsyncImage(
-                model = podcast.artworkUrl,
-                contentDescription = podcast.title,
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .then(selectable),
-                contentScale = ContentScale.Crop
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = podcast.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = selectable
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "By ${podcast.author}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "${episodes.size} Episodes",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (showInfoButton) {
-                IconButton(
-                    onClick = { onSelect?.invoke() },
-                    modifier = Modifier.align(Alignment.Bottom)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Podcast info",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
+    var showDescriptionsSheet by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState()
+    val episodeDescriptions = remember(episodes) {
+        episodes.map { it to DescriptionFormatter.cleanAndFormat(it.description) }
     }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = {},
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { showDescriptionsSheet = true }
+                    ) {
+                        AsyncImage(
+                            model = podcast.artworkUrl,
+                            contentDescription = podcast.title,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentScale = ContentScale.Crop
+                        )
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Text(
+                            text = podcast.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = {
@@ -167,6 +143,15 @@ fun EpisodeListScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { isFlipped = !isFlipped }) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Podcast info",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 },
@@ -190,7 +175,7 @@ fun EpisodeListScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = 0.dp,
+                        top = 24.dp,
                         start = 16.dp,
                         end = 16.dp,
                         bottom = 16.dp
@@ -198,9 +183,16 @@ fun EpisodeListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        PodcastHeaderRow(
-                            onSelect = { isFlipped = true },
-                            showInfoButton = true
+                        Text(
+                            text = "By ${podcast.author}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${episodes.size} Episodes",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -210,7 +202,7 @@ fun EpisodeListScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     // Episode List
@@ -359,16 +351,32 @@ fun EpisodeListScreen(
                     }
                 }
             } else {
-                // BACK: podcast details
+                // BACK: podcast info
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer { rotationY = 180f }
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 16.dp, vertical = 24.dp)
                 ) {
-                    PodcastHeaderRow()
+                    AsyncImage(
+                        model = podcast.artworkUrl,
+                        contentDescription = podcast.title,
+                        modifier = Modifier
+                            .size(160.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentScale = ContentScale.Crop
+                    )
 
                     Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = podcast.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Column(
                         modifier = Modifier
@@ -377,7 +385,7 @@ fun EpisodeListScreen(
                             .verticalScroll(rememberScrollState())
                     ) {
                         Text(
-                            text = description,
+                            text = podcastDescription,
                             style = MaterialTheme.typography.bodyMedium,
                             lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -393,8 +401,60 @@ fun EpisodeListScreen(
                     ) {
                         Text("View episodes")
                     }
+                }
+            }
+        }
+    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+    if (showDescriptionsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showDescriptionsSheet = false },
+            sheetState = sheetState
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+            ) {
+                Text(
+                    text = "Episode Descriptions",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                episodeDescriptions.forEachIndexed { index, (item, text) ->
+                    if (index > 0) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = text.ifBlank { stringResource(R.string.label_no_episode_desc) },
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = { showDescriptionsSheet = false },
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(stringResource(R.string.button_done))
                 }
             }
         }
