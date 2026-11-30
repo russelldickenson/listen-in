@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,7 +46,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -84,16 +82,11 @@ fun PlayerScreen(
     val podcast = state.currentPodcast
 
     var showDescriptionSheet by remember { mutableStateOf(false) }
-    var selectedDescTab by remember { mutableIntStateOf(0) } // 0 = Podcast, 1 = Episode
     val sheetState = rememberModalBottomSheetState()
 
-    val podcastDesc = remember(podcast?.description) {
-        DescriptionFormatter.cleanAndFormat(podcast?.description)
-    }
     val episodeDesc = remember(episode?.description) {
         DescriptionFormatter.cleanAndFormat(episode?.description)
     }
-
 
     var isUserSeeking by remember { mutableStateOf(false) }
     var userSeekFraction by remember { mutableFloatStateOf(0f) }
@@ -179,21 +172,18 @@ fun PlayerScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Description button
+            // Episode notes button
             OutlinedButton(
-                onClick = {
-                    selectedDescTab = 0
-                    showDescriptionSheet = true
-                },
+                onClick = { showDescriptionSheet = true },
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Description,
-                    contentDescription = "Show Description",
+                    contentDescription = "Show episode notes",
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.button_podcast_description))
+                Text(stringResource(R.string.button_episode_notes))
             }
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -327,32 +317,16 @@ fun PlayerScreen(
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 32.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    FilterChip(
-                        selected = selectedDescTab == 0,
-                        onClick = { selectedDescTab = 0 },
-                        label = { Text("Podcast", style = MaterialTheme.typography.labelSmall) }
-                    )
-                    FilterChip(
-                        selected = selectedDescTab == 1,
-                        onClick = { selectedDescTab = 1 },
-                        label = { Text("Episode", style = MaterialTheme.typography.labelSmall) }
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.button_episode_notes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                val currentText = if (selectedDescTab == 0) {
-                    podcastDesc.ifBlank { stringResource(R.string.label_no_podcast_desc) }
-                } else {
-                    episodeDesc.ifBlank { stringResource(R.string.label_no_episode_desc) }
-                }
-
                 Text(
-                    text = currentText,
+                    text = episodeDesc.ifBlank { stringResource(R.string.label_no_episode_desc) },
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
                     color = MaterialTheme.colorScheme.onSurface

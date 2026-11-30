@@ -17,10 +17,9 @@
     <string name="button_delete">Delete</string>
     <string name="button_done">Done</string>
     <string name="button_flip_back">Flip back to Artwork</string>
-    <string name="label_no_podcast_desc">No podcast description available.</string>
     <string name="label_no_episode_desc">No episode description available.</string>
     <string name="button_show_artwork">Show Artwork</string>
-    <string name="button_podcast_description">Podcast Description</string>
+    <string name="button_episode_notes">Episode Notes</string>
     <string name="label_skip_forward_duration">Skip forward duration</string>
     <string name="label_skip_back_duration">Skip back duration</string>
     <string name="label_auto_download_podcasts">Auto-download podcasts</string>
