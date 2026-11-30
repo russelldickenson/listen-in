@@ -1,5 +1,9 @@
 package com.listenin.podcast.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,14 +21,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,9 +45,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,13 +78,92 @@ fun EpisodeListScreen(
     onDeleteDownload: (EpisodeEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var isFlipped by remember { mutableStateOf(false) }
+    val rotation by animateFloatAsState(
+        targetValue = if (isFlipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "PodcastDetailsFlipAnimation"
+    )
+    val description = remember(podcast.description) {
+        DescriptionFormatter.cleanAndFormat(podcast.description)
+    }
+
+    BackHandler(enabled = isFlipped) { isFlipped = false }
+
+    @Composable
+    fun PodcastHeaderRow(
+        onSelect: (() -> Unit)? = null,
+        showInfoButton: Boolean = false
+    ) {
+        val selectable = if (onSelect != null) Modifier.clickable { onSelect() } else Modifier
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+        ) {
+            AsyncImage(
+                model = podcast.artworkUrl,
+                contentDescription = podcast.title,
+                modifier = Modifier
+                    .size(100.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .then(selectable),
+                contentScale = ContentScale.Crop
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = podcast.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = selectable
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "By ${podcast.author}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "${episodes.size} Episodes",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (showInfoButton) {
+                IconButton(
+                    onClick = { onSelect?.invoke() },
+                    modifier = Modifier.align(Alignment.Bottom)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = "Podcast info",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            if (isFlipped) {
+                                isFlipped = false
+                            } else {
+                                onBack()
+                            }
+                        }
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
@@ -84,217 +176,225 @@ fun EpisodeListScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(
-                top = 0.dp,
-                start = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(innerPadding)
+                .graphicsLayer {
+                    rotationY = rotation
+                    cameraDistance = 12f * density
+                }
         ) {
-            // Podcast Header
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
+            if (rotation <= 90f) {
+                // FRONT: header and episode list
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = 0.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 16.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    AsyncImage(
-                        model = podcast.artworkUrl,
-                        contentDescription = podcast.title,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentScale = ContentScale.Crop
-                    )
+                    item {
+                        PodcastHeaderRow(
+                            onSelect = { isFlipped = true },
+                            showInfoButton = true
+                        )
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = podcast.title,
-                            style = MaterialTheme.typography.titleLarge,
+                            text = "Episodes",
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "By ${podcast.author}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "${episodes.size} Episodes",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
-                }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    // Episode List
+                    items(episodes, key = { it.id }) { episode ->
+                        val dateStr = if (episode.publishDate > 0) {
+                            SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(episode.publishDate))
+                        } else ""
 
-                Text(
-                    text = DescriptionFormatter.cleanAndFormat(podcast.description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Episodes",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            // Episode List
-            items(episodes, key = { it.id }) { episode ->
-                val dateStr = if (episode.publishDate > 0) {
-                    SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(episode.publishDate))
-                } else ""
-
-                val durationStr = if (episode.durationMillis > 0) {
-                    val totalSecs = episode.durationMillis / 1000
-                    val mins = totalSecs / 60
-                    val secs = totalSecs % 60
-                    if (mins >= 60) {
-                        val hrs = mins / 60
-                        val remMins = mins % 60
-                        "${hrs}h ${remMins}m"
-                    } else {
-                        "${mins}m ${secs}s"
-                    }
-                } else ""
-
-                val metaText = listOfNotNull(
-                    dateStr.ifBlank { null },
-                    durationStr.ifBlank { null }
-                ).joinToString(" • ")
-
-                OutlinedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onPlayEpisode(episode) },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.outlinedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp)
-                    ) {
-                        Text(
-                            text = episode.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        if (metaText.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = metaText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-
-                        if (episode.description.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = episode.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Action Buttons: Play, Queue, Download
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            // Queue button
-                            val isQueued = episode.queueOrder != null
-                            IconButton(
-                                onClick = { onToggleQueue(episode) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isQueued) Icons.AutoMirrored.Filled.PlaylistAddCheck else Icons.AutoMirrored.Filled.PlaylistAdd,
-                                    contentDescription = if (isQueued) "In Up Next" else "Add to Up Next",
-                                    tint = if (isQueued) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        val durationStr = if (episode.durationMillis > 0) {
+                            val totalSecs = episode.durationMillis / 1000
+                            val mins = totalSecs / 60
+                            val secs = totalSecs % 60
+                            if (mins >= 60) {
+                                val hrs = mins / 60
+                                val remMins = mins % 60
+                                "${hrs}h ${remMins}m"
+                            } else {
+                                "${mins}m ${secs}s"
                             }
+                        } else ""
 
-                            Spacer(modifier = Modifier.width(6.dp))
+                        val metaText = listOfNotNull(
+                            dateStr.ifBlank { null },
+                            durationStr.ifBlank { null }
+                        ).joinToString(" • ")
 
-                            // Download button
-                            IconButton(
-                                onClick = {
-                                    if (episode.downloadStatus == DownloadStatus.COMPLETED) {
-                                        onDeleteDownload(episode)
-                                    } else if (episode.downloadStatus != DownloadStatus.DOWNLOADING) {
-                                        onDownloadEpisode(episode)
-                                    }
-                                },
-                                modifier = Modifier.size(36.dp)
+                        OutlinedCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onPlayEpisode(episode) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.outlinedCardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            ),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp)
                             ) {
-                                when (episode.downloadStatus) {
-                                    DownloadStatus.DOWNLOADING -> {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp
+                                Text(
+                                    text = episode.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                if (metaText.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = metaText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                if (episode.description.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = episode.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                // Action Buttons: Play, Queue, Download
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    // Queue button
+                                    val isQueued = episode.queueOrder != null
+                                    IconButton(
+                                        onClick = { onToggleQueue(episode) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isQueued) Icons.AutoMirrored.Filled.PlaylistAddCheck else Icons.AutoMirrored.Filled.PlaylistAdd,
+                                            contentDescription = if (isQueued) "In Up Next" else "Add to Up Next",
+                                            tint = if (isQueued) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    DownloadStatus.COMPLETED -> {
+
+                                    Spacer(modifier = Modifier.width(6.dp))
+
+                                    // Download button
+                                    IconButton(
+                                        onClick = {
+                                            if (episode.downloadStatus == DownloadStatus.COMPLETED) {
+                                                onDeleteDownload(episode)
+                                            } else if (episode.downloadStatus != DownloadStatus.DOWNLOADING) {
+                                                onDownloadEpisode(episode)
+                                            }
+                                        },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        when (episode.downloadStatus) {
+                                            DownloadStatus.DOWNLOADING -> {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(18.dp),
+                                                    strokeWidth = 2.dp
+                                                )
+                                            }
+                                            DownloadStatus.COMPLETED -> {
+                                                Icon(
+                                                    imageVector = Icons.Default.CheckCircle,
+                                                    contentDescription = "Downloaded (tap to remove)",
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            else -> {
+                                                Icon(
+                                                    imageVector = Icons.Default.Download,
+                                                    contentDescription = "Download Episode",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(6.dp))
+
+                                    // Play button
+                                    IconButton(
+                                        onClick = { onPlayEpisode(episode) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
                                         Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Downloaded (tap to remove)",
+                                            imageVector = Icons.Default.PlayArrow,
+                                            contentDescription = "Play Episode",
                                             tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                    else -> {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = "Download Episode",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
                             }
-
-                            Spacer(modifier = Modifier.width(6.dp))
-
-                            // Play button
-                            IconButton(
-                                onClick = { onPlayEpisode(episode) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Play Episode",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
                         }
                     }
+                }
+            } else {
+                // BACK: podcast details
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationY = 180f }
+                        .padding(horizontal = 16.dp)
+                ) {
+                    PodcastHeaderRow()
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { isFlipped = false },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text("View episodes")
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
