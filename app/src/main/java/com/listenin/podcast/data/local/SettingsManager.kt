@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.listenin.podcast.data.model.AppSettings
 import com.listenin.podcast.data.model.PodcastSortOrder
+import com.listenin.podcast.data.model.UpNextSortOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,9 @@ class SettingsManager(context: Context) {
 
     private val _sortOrder = MutableStateFlow(loadSortOrder())
     val sortOrder: StateFlow<PodcastSortOrder> = _sortOrder.asStateFlow()
+
+    private val _upNextSortOrder = MutableStateFlow(loadUpNextSortOrder())
+    val upNextSortOrder: StateFlow<UpNextSortOrder> = _upNextSortOrder.asStateFlow()
 
     private fun loadSettings(): AppSettings {
         val forward = prefs.getInt(KEY_SKIP_FORWARD, 30)
@@ -81,9 +85,23 @@ class SettingsManager(context: Context) {
         _settings.value = _settings.value.copy(storageLimitBytes = limitBytes)
     }
 
+    private fun loadUpNextSortOrder(): UpNextSortOrder {
+        val name = prefs.getString(KEY_UP_NEXT_SORT_ORDER, UpNextSortOrder.MANUAL.name)
+        return try {
+            UpNextSortOrder.valueOf(name ?: UpNextSortOrder.MANUAL.name)
+        } catch (_: Exception) {
+            UpNextSortOrder.MANUAL
+        }
+    }
+
     fun updateSortOrder(order: PodcastSortOrder) {
         prefs.edit().putString(KEY_SORT_ORDER, order.name).apply()
         _sortOrder.value = order
+    }
+
+    fun updateUpNextSortOrder(order: UpNextSortOrder) {
+        prefs.edit().putString(KEY_UP_NEXT_SORT_ORDER, order.name).apply()
+        _upNextSortOrder.value = order
     }
 
     /** Episode the player should restore after the process is killed. */
@@ -113,6 +131,7 @@ class SettingsManager(context: Context) {
         private const val KEY_WIFI_ONLY = "key_wifi_only"
         private const val KEY_STORAGE_LIMIT = "key_storage_limit"
         private const val KEY_SORT_ORDER = "key_sort_order"
+    private const val KEY_UP_NEXT_SORT_ORDER = "key_up_next_sort_order"
         private const val KEY_LAST_PLAYED_EPISODE_ID = "key_last_played_episode_id"
     private const val KEY_AUTO_DOWNLOAD_NEW_SUBSCRIPTIONS = "key_auto_download_new_subscriptions"
     }

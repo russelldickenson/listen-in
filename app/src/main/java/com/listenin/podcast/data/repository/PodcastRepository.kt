@@ -7,6 +7,7 @@ import com.listenin.podcast.data.local.SettingsManager
 import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastEntity
 import com.listenin.podcast.data.model.PodcastSortOrder
+import com.listenin.podcast.data.model.UpNextSortOrder
 import com.listenin.podcast.data.network.ParsedPodcast
 import com.listenin.podcast.data.network.PodcastFetcher
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,8 @@ class PodcastRepository(
     private val podcastFetcher: PodcastFetcher
 ) {
     val sortOrder: Flow<PodcastSortOrder> = settingsManager.sortOrder
+
+    val upNextSortOrder: Flow<UpNextSortOrder> = settingsManager.upNextSortOrder
 
     val podcasts: Flow<List<PodcastEntity>> = combine(
         podcastDao.getAllPodcastsFlow(),
@@ -115,6 +118,10 @@ class PodcastRepository(
 
     suspend fun updatePodcastSortOrder(newOrder: PodcastSortOrder) {
         settingsManager.updateSortOrder(newOrder)
+    }
+
+    suspend fun updateUpNextSortOrder(newOrder: UpNextSortOrder) {
+        settingsManager.updateUpNextSortOrder(newOrder)
     }
 
     suspend fun reorderPodcasts(orderedList: List<PodcastEntity>) = withContext(Dispatchers.IO) {

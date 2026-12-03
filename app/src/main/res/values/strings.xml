@@ -8,6 +8,10 @@
     <string name="label_sort_recently_updated">Sort by Recently Updated</string>
     <string name="label_sort_date_added">Sort by Date Added</string>
     <string name="label_sort_drag_and_drop">Drag and Drop</string>
+    <string name="label_sort_up_next_manual">Manual (drag to reorder)</string>
+    <string name="label_sort_up_next_podcast">By podcast</string>
+    <string name="label_sort_up_next_title">By episode title</string>
+    <string name="label_sort_up_next_date">Date added to queue</string>
     <string name="tab_podcasts">Podcasts</string>
     <string name="tab_up_next">Up Next (%1$d)</string>
     <string name="now_playing_title">Now Playing</string>

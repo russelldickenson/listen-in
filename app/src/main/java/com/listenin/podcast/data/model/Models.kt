@@ -19,6 +19,10 @@ enum class PodcastSortOrder {
     DRAG_AND_DROP
 }
 
+enum class UpNextSortOrder {
+    MANUAL, PODCAST, TITLE, DATE_QUEUED
+}
+
 @Entity(
     tableName = "podcasts",
     indices = [Index(value = ["feedUrl"], unique = true)]

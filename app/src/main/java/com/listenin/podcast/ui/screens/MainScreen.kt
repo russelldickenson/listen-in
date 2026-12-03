@@ -31,7 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.listenin.podcast.data.model.PodcastEntity
+import com.listenin.podcast.data.model.EpisodeEntity
 import com.listenin.podcast.data.model.PodcastSortOrder
+import com.listenin.podcast.data.model.UpNextSortOrder
 import com.listenin.podcast.data.network.ParsedPodcast
 import com.listenin.podcast.data.repository.PodcastRepository
 import com.listenin.podcast.playback.PlaybackManager
@@ -53,6 +55,7 @@ fun MainScreen(
     val podcasts by repository.podcasts.collectAsState(initial = emptyList())
     val upNextEpisodes by repository.upNextEpisodes.collectAsState(initial = emptyList())
     val sortOrder by repository.sortOrder.collectAsState(initial = PodcastSortOrder.ALPHABETICAL)
+    val upNextSortOrder by repository.upNextSortOrder.collectAsState(initial = UpNextSortOrder.MANUAL)
     val playbackState by playbackManager.playbackState.collectAsState()
 
     var showSortMenu by remember { mutableStateOf(false) }
@@ -65,6 +68,19 @@ fun MainScreen(
 
     val scope = rememberCoroutineScope()
     val podcastMap = remember(podcasts) { podcasts.associateBy { it.id } }
+    val displayedUpNextEpisodes = remember(upNextEpisodes, upNextSortOrder, podcastMap) {
+        when (upNextSortOrder) {
+            UpNextSortOrder.MANUAL -> upNextEpisodes
+            UpNextSortOrder.PODCAST -> upNextEpisodes.sortedWith(
+                compareBy<EpisodeEntity>(
+                    { podcastMap[it.podcastId]?.title?.lowercase() ?: "" },
+                    { it.title.lowercase() }
+                )
+            )
+            UpNextSortOrder.TITLE -> upNextEpisodes.sortedBy { it.title.lowercase() }
+            UpNextSortOrder.DATE_QUEUED -> upNextEpisodes.sortedByDescending { it.queuedAt ?: 0L }
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -110,6 +126,48 @@ fun MainScreen(
                                     text = { Text(stringResource(R.string.label_sort_drag_and_drop)) },
                                     onClick = {
                                         scope.launch { repository.updatePodcastSortOrder(PodcastSortOrder.DRAG_AND_DROP) }
+                                        showSortMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        Box {
+                            IconButton(onClick = { showSortMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Sort Options"
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.label_sort_up_next_manual)) },
+                                    onClick = {
+                                        scope.launch { repository.updateUpNextSortOrder(UpNextSortOrder.MANUAL) }
+                                        showSortMenu = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.label_sort_up_next_podcast)) },
+                                    onClick = {
+                                        scope.launch { repository.updateUpNextSortOrder(UpNextSortOrder.PODCAST) }
+                                        showSortMenu = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.label_sort_up_next_title)) },
+                                    onClick = {
+                                        scope.launch { repository.updateUpNextSortOrder(UpNextSortOrder.TITLE) }
+                                        showSortMenu = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.label_sort_up_next_date)) },
+                                    onClick = {
+                                        scope.launch { repository.updateUpNextSortOrder(UpNextSortOrder.DATE_QUEUED) }
                                         showSortMenu = false
                                     }
                                 )
@@ -173,7 +231,8 @@ fun MainScreen(
                 }
                 1 -> {
                     UpNextTab(
-                        episodes = upNextEpisodes,
+                        episodes = displayedUpNextEpisodes,
+                        isManualSort = upNextSortOrder == UpNextSortOrder.MANUAL,
                         podcastMap = podcastMap,
                         currentlyPlayingEpisodeId = playbackState.currentEpisode?.id,
                         onEpisodeClick = { ep, pod ->

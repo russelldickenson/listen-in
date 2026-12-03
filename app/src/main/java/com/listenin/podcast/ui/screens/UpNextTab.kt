@@ -35,6 +35,7 @@ import com.listenin.podcast.ui.components.rememberReorderState
 @Composable
 fun UpNextTab(
     episodes: List<EpisodeEntity>,
+    isManualSort: Boolean,
     podcastMap: Map<Long, PodcastEntity>,
     currentlyPlayingEpisodeId: Long?,
     onEpisodeClick: (EpisodeEntity, PodcastEntity?) -> Unit,
@@ -94,12 +95,14 @@ fun UpNextTab(
                     val podcast = podcastMap[episode.podcastId]
                     val isPlaying = episode.id == currentlyPlayingEpisodeId
 
-                    val dragHandleModifier = Modifier.dragHandle(
-                        itemId = episode.id,
-                        index = index,
-                        reorderState = reorderState,
-                        totalItems = episodes.size
-                    )
+                    val dragHandleModifier = if (isManualSort) {
+                        Modifier.dragHandle(
+                            itemId = episode.id,
+                            index = index,
+                            reorderState = reorderState,
+                            totalItems = episodes.size
+                        )
+                    } else Modifier
 
                     UpNextRow(
                         episode = episode,
