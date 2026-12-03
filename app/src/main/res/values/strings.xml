@@ -28,8 +28,7 @@
     <string name="label_skip_back_duration">Skip back duration</string>
     <string name="label_auto_download_podcasts">Auto-download podcasts</string>
     <string name="label_max_up_next">Max episodes per podcast in Up Next</string>
-    <string name="label_download_wifi_only">Download over Wi‑F
-i only</string>
+    <string name="label_download_wifi_only">Download over Wi‑Fi only</string>
     <string name="label_move_up">Move up</string>
     <string name="label_move_down">Move down</string>
     <string name="label_storage_limit">Storage limit</string>
