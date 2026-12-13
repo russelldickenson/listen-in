@@ -74,9 +74,11 @@ class MainActivity : ComponentActivity() {
 
                     val onSelectTab: (Int) -> Unit = { tab ->
                         selectedTabIndex = tab
-                        navController.navigate("main") {
-                            popUpTo("main") { inclusive = false }
-                            launchSingleTop = true
+                        if (navController.currentDestination?.route != "main") {
+                            navController.navigate("main") {
+                                popUpTo("main") { inclusive = false }
+                                launchSingleTop = true
+                            }
                         }
                     }
 
@@ -113,6 +115,7 @@ class MainActivity : ComponentActivity() {
                                 repository = repository,
                                 playbackManager = playbackManager,
                                 selectedTabIndex = selectedTabIndex,
+                                onSelectTab = onSelectTab,
                                 bottomBar = sharedBottomBar,
                                 onOpenPodcastDetails = { podcast ->
                                     navController.navigate("podcast/${podcast.id}")

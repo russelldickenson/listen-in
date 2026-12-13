@@ -1,5 +1,8 @@
 package com.listenin.podcast.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,26 +26,21 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,8 +81,12 @@ fun PlayerScreen(
     val episode = state.currentEpisode
     val podcast = state.currentPodcast
 
-    var showDescriptionSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
+    var isFlipped by remember { mutableStateOf(false) }
+    val rotation by animateFloatAsState(
+        targetValue = if (isFlipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "EpisodeNotesFlipAnimation"
+    )
 
     val episodeDesc = remember(episode?.description) {
         DescriptionFormatter.cleanAndFormat(episode?.description)
@@ -117,7 +120,7 @@ fun PlayerScreen(
         },
         bottomBar = bottomBar
     ) { innerPadding ->
-        // FRONT: full player screen
+        // Player screen (artwork flips to the episode notes)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -128,25 +131,62 @@ fun PlayerScreen(
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Artwork (tap to show descriptions)
+            // Artwork / episode notes flip card (tap to switch sides)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { showDescriptionSheet = true },
+                    .graphicsLayer {
+                        rotationY = rotation
+                        cameraDistance = 12f * density
+                    }
+                    .clip(RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = podcast?.artworkUrl ?: "",
-                    contentDescription = episode?.title ?: "Artwork",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .shadow(12.dp, RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentScale = ContentScale.Crop
-                )
+                if (rotation <= 90f) {
+                    // FRONT: artwork
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { isFlipped = true }
+                    ) {
+                        AsyncImage(
+                            model = podcast?.artworkUrl ?: "",
+                            contentDescription = episode?.title ?: "Artwork",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .shadow(12.dp, RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                } else {
+                    // BACK: episode notes (counter-rotated so text is upright)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { rotationY = 180f }
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .verticalScroll(rememberScrollState())
+                            .clickable { isFlipped = false }
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.button_episode_notes),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
 
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = episodeDesc.ifBlank { stringResource(R.string.label_no_episode_desc) },
+                            style = MaterialTheme.typography.bodyMedium,
+                            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -176,7 +216,7 @@ fun PlayerScreen(
 
             // Episode notes button
             OutlinedButton(
-                onClick = { showDescriptionSheet = true },
+                onClick = { isFlipped = true },
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Icon(
@@ -304,45 +344,6 @@ fun PlayerScreen(
                 }
             }
 
-        }
-    }
-
-    if (showDescriptionSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showDescriptionSheet = false },
-            sheetState = sheetState
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.button_episode_notes),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                Text(
-                    text = episodeDesc.ifBlank { stringResource(R.string.label_no_episode_desc) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextButton(
-                    onClick = { showDescriptionSheet = false },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(stringResource(R.string.button_done))
-                }
-            }
         }
     }
 }

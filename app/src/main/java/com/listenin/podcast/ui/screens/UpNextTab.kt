@@ -112,7 +112,10 @@ fun UpNextTab(
                         onRemoveFromQueue = { onRemoveFromQueue(episode) },
                         dragHandleModifier = dragHandleModifier,
                         modifier = Modifier
-                            .animateItem()
+                            .animateItem(
+                                fadeInSpec = null,
+                                fadeOutSpec = null
+                            )
                             .padding(horizontal = 12.dp)
                             .onSizeChanged { if (isDragged) reorderState.onItemHeight(it.height) }
                             .graphicsLayer {

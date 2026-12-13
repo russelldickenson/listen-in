@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
@@ -20,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.listenin.podcast.R
@@ -46,6 +49,7 @@ fun MainScreen(
     repository: PodcastRepository,
     playbackManager: PlaybackManager,
     selectedTabIndex: Int,
+    onSelectTab: (Int) -> Unit = {},
     bottomBar: @Composable () -> Unit,
     onOpenPodcastDetails: (PodcastEntity) -> Unit,
     onOpenPlayerScreen: () -> Unit,
@@ -57,6 +61,20 @@ fun MainScreen(
     val sortOrder by repository.sortOrder.collectAsState(initial = PodcastSortOrder.ALPHABETICAL)
     val upNextSortOrder by repository.upNextSortOrder.collectAsState(initial = UpNextSortOrder.MANUAL)
     val playbackState by playbackManager.playbackState.collectAsState()
+
+    val pagerState = rememberPagerState(initialPage = selectedTabIndex) { 2 }
+
+    LaunchedEffect(selectedTabIndex) {
+        if (pagerState.currentPage != selectedTabIndex) {
+            pagerState.animateScrollToPage(selectedTabIndex)
+        }
+    }
+
+    LaunchedEffect(pagerState.currentPage) {
+        if (selectedTabIndex != pagerState.currentPage) {
+            onSelectTab(pagerState.currentPage)
+        }
+    }
 
     var showSortMenu by remember { mutableStateOf(false) }
 
@@ -209,12 +227,13 @@ fun MainScreen(
         },
         bottomBar = bottomBar,
     ) { innerPadding ->
-        Box(
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        ) {
-            when (selectedTabIndex) {
+        ) { page ->
+            when (page) {
                 0 -> {
                     PodcastsTab(
                         podcasts = podcasts,
