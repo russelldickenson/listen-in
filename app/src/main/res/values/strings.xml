@@ -32,7 +32,6 @@
     <string name="label_move_up">Move up</string>
     <string name="label_move_down">Move down</string>
     <string name="label_storage_limit">Storage limit</string>
-    <string name="dialog_auto_download_title">Auto-download Podcasts</string>
     <string name="dialog_no_podcasts">No podcasts subscribed yet.</string>
     <string name="placeholder_feed_url">https://example.com/feed.xml</string>
     <string name="content_desc_drag_reorder">Drag to reorder</string>

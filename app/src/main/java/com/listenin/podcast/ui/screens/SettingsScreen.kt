@@ -1,5 +1,7 @@
 package com.listenin.podcast.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,15 +11,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -40,8 +44,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.listenin.podcast.R
 import androidx.compose.ui.res.stringResource
 import com.listenin.podcast.data.model.AppSettings
@@ -64,7 +71,7 @@ fun SettingsScreen(
 ) {
     var showForwardDialog by remember { mutableStateOf(false) }
     var showBackDialog by remember { mutableStateOf(false) }
-    var showAutoDownloadDialog by remember { mutableStateOf(false) }
+    var isAutoDownloadExpanded by remember { mutableStateOf(false) }
     var showMaxQueuedDialog by remember { mutableStateOf(false) }
     var showStorageLimitDialog by remember { mutableStateOf(false) }
 
@@ -172,7 +179,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showAutoDownloadDialog = true }
+                            .clickable { isAutoDownloadExpanded = !isAutoDownloadExpanded }
                             .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -185,6 +192,57 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        Icon(
+                            imageVector = if (isAutoDownloadExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = if (isAutoDownloadExpanded) "Collapse" else "Expand"
+                        )
+                    }
+
+                    AnimatedVisibility(visible = isAutoDownloadExpanded) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (allPodcasts.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.dialog_no_podcasts),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            } else {
+                                allPodcasts.forEach { podcast ->
+                                    val isChecked = settings.autoDownloadPodcastIds.contains(podcast.id)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                onToggleAutoDownload(podcast.id, !isChecked)
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Checkbox(
+                                            checked = isChecked,
+                                            onCheckedChange = { checked ->
+                                                onToggleAutoDownload(podcast.id, checked)
+                                            }
+                                        )
+                                        AsyncImage(
+                                            model = podcast.artworkUrl,
+                                            contentDescription = podcast.title,
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            text = podcast.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -328,50 +386,6 @@ fun SettingsScreen(
         )
     }
 
-    // Auto-download Multi-select Dialog
-    if (showAutoDownloadDialog) {
-        AlertDialog(
-            onDismissRequest = { showAutoDownloadDialog = false },
-            title = { Text(stringResource(R.string.dialog_auto_download_title)) },
-            text = {
-                if (allPodcasts.isEmpty()) {
-                    Text(stringResource(R.string.dialog_no_podcasts))
-                } else {
-                    LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                        items(allPodcasts, key = { it.id }) { podcast ->
-                            val isChecked = settings.autoDownloadPodcastIds.contains(podcast.id)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onToggleAutoDownload(podcast.id, !isChecked)
-                                    }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = isChecked,
-                                    onCheckedChange = { checked ->
-                                        onToggleAutoDownload(podcast.id, checked)
-                                    }
-                                )
-                                Text(
-                                    text = podcast.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = { showAutoDownloadDialog = false }) {
-                    Text(stringResource(R.string.button_done))
-                }
-            }
-        )
-    }
 }
 
 @Composable
