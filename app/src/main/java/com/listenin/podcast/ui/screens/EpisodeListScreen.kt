@@ -96,7 +96,8 @@ fun EpisodeListScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -104,6 +105,10 @@ fun EpisodeListScreen(
                             contentDescription = "Back"
                         )
                     }
+                    Text(
+                        text = "Episodes",
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
 
                 OutlinedCard(
@@ -195,15 +200,6 @@ fun EpisodeListScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item {
-                        Text(
-                            text = "Episodes",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
                     // Episode List
                     items(episodes, key = { it.id }) { episode ->
                         val dateStr = if (episode.publishDate > 0) {

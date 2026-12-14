@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -73,14 +74,30 @@ fun MainScreen(
 
     val pagerState = rememberPagerState(initialPage = selectedTabIndex) { 2 }
 
+    // While a tab-driven scroll is running, pager page changes must not be
+    // reported back as user swipes, or they revert the selected tab. This
+    // matters when re-entering this screen (e.g. tapping Up Next from podcast
+    // details): the pager restores the page it was left on, which may differ
+    // from the explicitly selected tab. Initialise from that mismatch so the
+    // selected tab wins over the restored page.
+    var isSyncingPagerToTab by remember {
+        mutableStateOf(pagerState.currentPage != selectedTabIndex)
+    }
+    val currentSelectedTabIndex by rememberUpdatedState(selectedTabIndex)
+
     LaunchedEffect(selectedTabIndex) {
         if (pagerState.currentPage != selectedTabIndex) {
-            pagerState.animateScrollToPage(selectedTabIndex)
+            isSyncingPagerToTab = true
+            try {
+                pagerState.animateScrollToPage(selectedTabIndex)
+            } finally {
+                isSyncingPagerToTab = false
+            }
         }
     }
 
     LaunchedEffect(pagerState.currentPage) {
-        if (selectedTabIndex != pagerState.currentPage) {
+        if (!isSyncingPagerToTab && currentSelectedTabIndex != pagerState.currentPage) {
             onSelectTab(pagerState.currentPage)
         }
     }
@@ -132,7 +149,13 @@ fun MainScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text(stringResource(R.string.title_main))
+                        Text(
+                            if (selectedTabIndex == 1) {
+                                stringResource(R.string.title_up_next)
+                            } else {
+                                stringResource(R.string.tab_podcasts)
+                            }
+                        )
                     }
                 },
                 actions = {

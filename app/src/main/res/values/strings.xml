@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Listen In</string>
     <string name="notification_channel_name">Podcast playback</string>
-    <string name="title_main">Listen In</string>
+    <string name="title_up_next">Up Next</string>
     <string name="title_settings">Settings</string>
     <string name="label_sort_alphabetical">Sort Alphabetically (A-Z)</string>
     <string name="label_sort_recently_updated">Sort by Recently Updated</string>
